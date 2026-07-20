@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+body {
+  background-color: #f4f4f5; /* zinc-100 em hex */
+  font-family: 'Archivo', sans-serif;
+}
