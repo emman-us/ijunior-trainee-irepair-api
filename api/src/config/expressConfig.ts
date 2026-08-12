@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { authRoutes } from '../domains/auth/auth.routes';
 import { clientsRoutes } from '../domains/clients/clients.routes';
+import { serviceOrdersRoutes } from '../domains/service-orders/service-orders.routes';
 
 const app = express();
 
@@ -18,5 +19,6 @@ app.use(cookieParser());
 
 app.use('/auth', authRoutes);
 app.use('/clients', clientsRoutes);
+app.use('/service-orders', serviceOrdersRoutes);
 
 export { app };
