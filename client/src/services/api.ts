@@ -1,11 +1,26 @@
 import axios from 'axios';
 
-const apiToken = '6fefcd11-ad51-4e1f-9ddb-8416c9e4a411';
-
 export const api = axios.create({
-  baseURL: 'https://trainee.fidelis.workers.dev/api',
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
   headers: {
-    Authorization: `Bearer ${apiToken}`,
     'Content-Type': 'application/json',
   },
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isUnauthorized = error.response?.status === 401;
+    const isSessionCheck = error.config?.url === '/auth/me';
+    const isLoginPage = window.location.pathname === '/login';
+
+    // AuthContext handles a failed /auth/me check itself.
+    // This condition avoids repeatedly reloading the login page.
+    if (isUnauthorized && !isSessionCheck && !isLoginPage) {
+      window.location.href = '/login';
+    }
+
+    return Promise.reject(error);
+  },
+);
