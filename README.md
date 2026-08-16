@@ -1,170 +1,150 @@
 # iRepair
 
-Sistema de gerenciamento de clientes e ordens de serviço desenvolvido durante a Semana 9 do programa de trainee da iJunior.
+Sistema full-stack para gerenciamento de clientes e ordens de serviço, desenvolvido durante o programa de trainee da iJunior.
 
-O projeto evolui o front-end criado na Semana 6 para um monorepo com uma API própria, persistência em MySQL e autenticação por JWT armazenado em cookie `httpOnly`.
+O projeto utiliza React, Node.js, Express, Prisma, MySQL e autenticação por JWT em cookie `httpOnly`. Com Docker Compose, o front-end, a API e o banco são iniciados juntos.
 
 ## Funcionalidades
 
-- Cadastro, listagem, atualização e remoção de clientes;
-- Cadastro, listagem, atualização e remoção de ordens de serviço;
-- Persistência dos dados em MySQL com Prisma;
-- Cadastro e login de usuários;
-- Autenticação com JWT;
-- Armazenamento do token em cookie `httpOnly`;
-- Recuperação da sessão após recarregar a página;
-- Proteção das rotas da API com middleware;
-- Proteção das páginas internas com `PrivateRoute`;
-- Logout pelo front-end.
+- Cadastro e gerenciamento de clientes;
+- Cadastro e gerenciamento de ordens de serviço;
+- Autenticação e proteção de rotas;
+- Persistência dos dados em MySQL;
+- Execução completa com Docker Compose.
 
 ## Tecnologias
 
-### Front-end
+- **Front-end:** React, TypeScript, Vite, Axios, Tailwind CSS e Nginx;
+- **Back-end:** Node.js, Express, TypeScript, Prisma, JWT e bcrypt;
+- **Banco:** MySQL;
+- **Infraestrutura:** Docker e Docker Compose.
 
-- React;
-- TypeScript;
-- Vite;
-- React Router;
-- Axios;
-- Tailwind CSS.
+## Executando com Docker
 
-### Back-end
+### 1. Configure o ambiente
 
-- Node.js;
-- TypeScript;
-- Express;
-- Prisma;
-- MySQL;
-- JWT;
-- bcrypt;
-- CORS;
-- cookies `httpOnly`.
+Com o Docker Desktop aberto, execute na raiz do projeto:
 
-## Estrutura
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Para o teste local, o `.env` pode conter:
+
+```env
+MYSQL_ROOT_PASSWORD=irepair_mysql_2026
+MYSQL_DATABASE=irepair
+JWT_SECRET=irepair_jwt_local
+JWT_EXPIRES_IN=1h
+NODE_ENV=development
+VITE_API_URL=http://localhost:3000
+```
+
+`MYSQL_ROOT_PASSWORD` e `JWT_SECRET` são definidos por você para o ambiente local. O `.env` é ignorado pelo Git.
+
+### 2. Inicie o projeto
+
+```powershell
+docker compose up --build
+```
+
+O terminal continuará mostrando os logs enquanto os containers estiverem rodando. Em outro PowerShell, verifique:
+
+```powershell
+docker compose ps
+Invoke-RestMethod http://localhost:3000/health
+```
+
+Os serviços `db`, `api` e `client` devem estar ativos, e o health check deve retornar `ok`.
+
+### 3. Crie o primeiro usuário
+
+O banco começa vazio. Antes de abrir a tela de login, execute:
+
+```powershell
+$body = @{
+  email = "trainee@ijunior.com"
+  senha = "senha123"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:3000/auth/register" `
+  -ContentType "application/json" `
+  -Body $body
+```
+
+### 4. Acesse o sistema
+
+Abra [http://localhost:8080](http://localhost:8080) e entre com:
 
 ```text
-irepair/
-├── api/
-│   ├── prisma/
-│   └── src/
-│       ├── @types/
-│       ├── config/
-│       ├── domains/
-│       │   ├── auth/
-│       │   ├── clients/
-│       │   └── service-orders/
-│       ├── middlewares/
-│       └── utils/
-├── client/
-│   └── src/
-│       ├── components/
-│       ├── contexts/
-│       ├── layouts/
-│       ├── pages/
-│       ├── routes/
-│       ├── services/
-│       └── types/
-├── .gitignore
-└── README.md
+E-mail: trainee@ijunior.com
+Senha: senha123
 ```
 
-## Configuração do back-end
+### Encerrando
 
-Entre na pasta da API:
+```powershell
+docker compose down
+```
 
-```bash
+Os dados permanecem no volume do MySQL. Para apagar também o banco:
+
+```powershell
+docker compose down -v
+```
+
+O comando com `-v` apaga usuários, clientes e ordens de serviço.
+
+## Desenvolvimento local
+
+Para executar apenas o MySQL no Docker:
+
+```powershell
+docker compose up -d db
+```
+
+### API
+
+```powershell
 cd api
-```
-
-Instale as dependências:
-
-```bash
 npm install
+Copy-Item .env.example .env
+notepad .env
 ```
 
-Copie `.env.example` para `.env` e configure:
+Configure `api/.env`:
 
 ```env
 PORT=3333
-DATABASE_URL="mysql://root:SUA_SENHA@localhost:3306/irepair_db"
-JWT_SECRET="SEU_SECRET_ALEATORIO"
-JWT_EXPIRES_IN="1h"
-NODE_ENV="development"
+DATABASE_URL=mysql://root:irepair_mysql_2026@localhost:3306/irepair
+JWT_SECRET=irepair_jwt_local_2026_chave_longa
+JWT_EXPIRES_IN=1h
+NODE_ENV=development
 ```
 
-O arquivo `.env` contém informações sensíveis e não deve ser enviado ao Git.
+Depois:
 
-Gere o Prisma Client e aplique as migrations:
-
-```bash
-npm run prisma:generate
-npm run prisma:migrate
-```
-
-Inicie a API:
-
-```bash
+```powershell
+npx prisma generate
+npx prisma migrate dev
 npm run dev
 ```
 
-A API será executada em:
+### Front-end
 
-```text
-http://localhost:3333
-```
+Em outro PowerShell:
 
-## Configuração do front-end
-
-Em outro terminal, entre na pasta do cliente:
-
-```bash
+```powershell
 cd client
-```
-
-Instale as dependências:
-
-```bash
 npm install
-```
-
-Copie `.env.example` para `.env` e configure:
-
-```env
-VITE_API_URL=http://localhost:3333
-```
-
-Inicie o front-end:
-
-```bash
+Copy-Item .env.example .env
 npm run dev
 ```
 
-A aplicação normalmente será executada em:
-
-```text
-http://localhost:5173
-```
-
-## Primeiro usuário
-
-A aplicação possui tela de login, mas o primeiro usuário deve ser cadastrado pela API.
-
-Envie pelo Postman:
-
-```text
-POST http://localhost:3333/auth/register
-```
-
-Body em JSON:
-
-```json
-{
-  "email": "trainee@ijunior.com",
-  "senha": "senha123"
-}
-```
-
-Depois, use essas credenciais na tela de login.
+O front-end local usa `http://localhost:5173` e a API local usa `http://localhost:3333`.
 
 ## Endpoints
 
@@ -172,51 +152,45 @@ Depois, use essas credenciais na tela de login.
 
 | Método | Endpoint | Função |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Cadastra um usuário |
-| `POST` | `/auth/login` | Valida as credenciais e cria o cookie |
-| `POST` | `/auth/logout` | Remove o cookie de autenticação |
-| `GET` | `/auth/me` | Retorna o usuário autenticado |
+| `POST` | `/auth/register` | Cadastra um usuário. |
+| `POST` | `/auth/login` | Realiza o login. |
+| `POST` | `/auth/logout` | Realiza o logout. |
+| `GET` | `/auth/me` | Retorna o usuário autenticado. |
 
 ### Clientes
 
 | Método | Endpoint | Função |
 | --- | --- | --- |
-| `GET` | `/clients` | Lista os clientes |
-| `GET` | `/clients/:id` | Busca um cliente |
-| `POST` | `/clients` | Cadastra um cliente |
-| `PUT` | `/clients/:id` | Atualiza um cliente |
-| `DELETE` | `/clients/:id` | Remove um cliente |
+| `GET` | `/clients` | Lista os clientes. |
+| `GET` | `/clients/:id` | Busca um cliente. |
+| `POST` | `/clients` | Cadastra um cliente. |
+| `PUT` | `/clients/:id` | Atualiza um cliente. |
+| `DELETE` | `/clients/:id` | Remove um cliente. |
 
 ### Ordens de serviço
 
 | Método | Endpoint | Função |
 | --- | --- | --- |
-| `GET` | `/service-orders` | Lista as ordens |
-| `GET` | `/service-orders/:id` | Busca uma ordem |
-| `POST` | `/service-orders` | Cadastra uma ordem |
-| `PUT` | `/service-orders/:id` | Atualiza uma ordem |
-| `DELETE` | `/service-orders/:id` | Remove uma ordem |
+| `GET` | `/service-orders` | Lista as ordens. |
+| `GET` | `/service-orders/:id` | Busca uma ordem. |
+| `POST` | `/service-orders` | Cadastra uma ordem. |
+| `PUT` | `/service-orders/:id` | Atualiza uma ordem. |
+| `DELETE` | `/service-orders/:id` | Remove uma ordem. |
 
-As rotas de clientes e ordens de serviço exigem um cookie de autenticação válido.
+As rotas de clientes e ordens de serviço exigem autenticação.
 
-## Scripts
+## Comandos úteis
 
-### API
+```powershell
+# Estado dos containers
+docker compose ps
 
-```bash
-npm run dev
-npm run build
-npm start
-npm run prisma:generate
-npm run prisma:migrate
-npm run prisma:studio
-```
+# Logs da API
+docker compose logs -f api
 
-### Cliente
+# Reconstruir e iniciar
+docker compose up --build
 
-```bash
-npm run dev
-npm run build
-npm run lint
-npm run preview
+# Encerrar
+docker compose down
 ```
