@@ -6,13 +6,15 @@ WORKDIR /app
 
 # Copiar arquivos de dependencia primeiro
 COPY package*.json ./
+COPY tsconfig.json ./
 COPY prisma ./prisma/
 
 # Instalar dependencias
 RUN npm ci
 
-# Gerar o Prisma Client
-RUN npx prisma generate
+# Gerar o Prisma Client antes de copiar o prisma.config.ts.
+# A DATABASE_URL real sera injetada somente quando o container iniciar.
+RUN npx prisma generate --schema=prisma/schema.prisma
 
 # Copiar o resto do codigo
 COPY . .
@@ -23,5 +25,5 @@ RUN npm run build
 # Porta utilizada pela API
 EXPOSE 3000
 
-# Inicia a aplicação
-CMD ["node", "dist/index.js"]
+# Inicia a aplicação compilada usando o script definido no package.json
+CMD ["npm", "start"]
