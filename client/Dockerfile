@@ -9,6 +9,11 @@ RUN npm ci
 
 COPY . .
 
+# Recebe a URL da API durante o build do front-end
+ARG VITE_API_URL
+# Disponibiliza a variável para o Vite durante o npm run build
+ENV VITE_API_URL=$VITE_API_URL
+
 RUN npm run build
 
 # Stage 2: Serve

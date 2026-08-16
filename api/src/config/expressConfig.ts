@@ -9,7 +9,8 @@ const app = express();
 
 app.use(
   cors({
-    origin: 'http://localhost:5173',
+    // Permite requisições tanto do Vite em desenvolvimento quanto do front-end servido pelo Docker
+    origin: ['http://localhost:5173', 'http://localhost:8080'],
     credentials: true,
   }),
 );
