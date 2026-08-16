@@ -1,58 +1,196 @@
 # iRepair
 
-Single Page Application desenvolvida durante a Semana 6 do processo de trainee da iJunior. O projeto continua o trabalho iniciado na Semana 5 e transforma o dashboard do iRepair em uma aplicação com múltiplas páginas e dados integrados a uma API.
+Sistema full-stack para gerenciamento de clientes e ordens de serviço, desenvolvido durante o programa de trainee da iJunior.
+
+O projeto utiliza React, Node.js, Express, Prisma, MySQL e autenticação por JWT em cookie `httpOnly`. Com Docker Compose, o front-end, a API e o banco são iniciados juntos.
 
 ## Funcionalidades
 
-- Dashboard com as ordens de serviço registradas na API;
-- página de clientes;
-- cadastro e remoção de clientes;
-- página de ordens de serviço;
-- cadastro e remoção de ordens de serviço;
-- seleção de um cliente existente ao criar uma nova ordem;
-- navegação entre páginas sem recarregar o navegador;
-- mensagens de carregamento, lista vazia e erro;
-- layout compartilhado entre todas as páginas.
+- Cadastro e gerenciamento de clientes;
+- Cadastro e gerenciamento de ordens de serviço;
+- Autenticação e proteção de rotas;
+- Persistência dos dados em MySQL;
+- Execução completa com Docker Compose.
 
-## Tecnologias utilizadas
+## Tecnologias
 
-- React;
-- TypeScript;
-- Vite;
-- React Router;
-- Axios;
-- Tailwind CSS;
-- ESLint.
+- **Front-end:** React, TypeScript, Vite, Axios, Tailwind CSS e Nginx;
+- **Back-end:** Node.js, Express, TypeScript, Prisma, JWT e bcrypt;
+- **Banco:** MySQL;
+- **Infraestrutura:** Docker e Docker Compose.
 
-## Pré-requisitos
+## Executando com Docker
 
-Para executar o projeto, é necessário ter o Node.js e o npm instalados. O projeto foi desenvolvido e testado com:
+### 1. Configure o ambiente
 
-## Como executar o projeto
+Com o Docker Desktop aberto, execute na raiz do projeto:
 
-1. Clone este repositório e entre na pasta do projeto:
-
-```bash
-git clone URL_DO_REPOSITORIO
-cd NOME_DA_PASTA
+```powershell
+Copy-Item .env.example .env
+notepad .env
 ```
 
-2. Instale as dependências:
+Para o teste local, o `.env` pode conter:
 
-```bash
+```env
+MYSQL_ROOT_PASSWORD=irepair_mysql_2026
+MYSQL_DATABASE=irepair
+JWT_SECRET=irepair_jwt_local
+JWT_EXPIRES_IN=1h
+NODE_ENV=development
+VITE_API_URL=http://localhost:3000
+```
+
+`MYSQL_ROOT_PASSWORD` e `JWT_SECRET` são definidos por você para o ambiente local. O `.env` é ignorado pelo Git.
+
+### 2. Inicie o projeto
+
+```powershell
+docker compose up --build
+```
+
+O terminal continuará mostrando os logs enquanto os containers estiverem rodando. Em outro PowerShell, verifique:
+
+```powershell
+docker compose ps
+Invoke-RestMethod http://localhost:3000/health
+```
+
+Os serviços `db`, `api` e `client` devem estar ativos, e o health check deve retornar `ok`.
+
+### 3. Crie o primeiro usuário
+
+O banco começa vazio. Antes de abrir a tela de login, execute:
+
+```powershell
+$body = @{
+  email = "trainee@ijunior.com"
+  senha = "senha123"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:3000/auth/register" `
+  -ContentType "application/json" `
+  -Body $body
+```
+
+### 4. Acesse o sistema
+
+Abra [http://localhost:8080](http://localhost:8080) e entre com:
+
+```text
+E-mail: trainee@ijunior.com
+Senha: senha123
+```
+
+### Encerrando
+
+```powershell
+docker compose down
+```
+
+Os dados permanecem no volume do MySQL. Para apagar também o banco:
+
+```powershell
+docker compose down -v
+```
+
+O comando com `-v` apaga usuários, clientes e ordens de serviço.
+
+## Desenvolvimento local
+
+Para executar apenas o MySQL no Docker:
+
+```powershell
+docker compose up -d db
+```
+
+### API
+
+```powershell
+cd api
 npm install
+Copy-Item .env.example .env
+notepad .env
 ```
 
-3. Abra o arquivo `src/services/api.ts` e substitua o texto `PASTE_YOUR_TOKEN_HERE` pelo seu token pessoal da API:
+Configure `api/.env`:
 
-```ts
-const apiToken = 'SEU_TOKEN_AQUI';
+```env
+PORT=3333
+DATABASE_URL=mysql://root:irepair_mysql_2026@localhost:3306/irepair
+JWT_SECRET=irepair_jwt_local_2026_chave_longa
+JWT_EXPIRES_IN=1h
+NODE_ENV=development
 ```
 
-4. Inicie o servidor de desenvolvimento:
+Depois:
 
-```bash
+```powershell
+npx prisma generate
+npx prisma migrate dev
 npm run dev
 ```
 
-5. Abra no navegador o endereço exibido no terminal.
+### Front-end
+
+Em outro PowerShell:
+
+```powershell
+cd client
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+O front-end local usa `http://localhost:5173` e a API local usa `http://localhost:3333`.
+
+## Endpoints
+
+### Autenticação
+
+| Método | Endpoint | Função |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Cadastra um usuário. |
+| `POST` | `/auth/login` | Realiza o login. |
+| `POST` | `/auth/logout` | Realiza o logout. |
+| `GET` | `/auth/me` | Retorna o usuário autenticado. |
+
+### Clientes
+
+| Método | Endpoint | Função |
+| --- | --- | --- |
+| `GET` | `/clients` | Lista os clientes. |
+| `GET` | `/clients/:id` | Busca um cliente. |
+| `POST` | `/clients` | Cadastra um cliente. |
+| `PUT` | `/clients/:id` | Atualiza um cliente. |
+| `DELETE` | `/clients/:id` | Remove um cliente. |
+
+### Ordens de serviço
+
+| Método | Endpoint | Função |
+| --- | --- | --- |
+| `GET` | `/service-orders` | Lista as ordens. |
+| `GET` | `/service-orders/:id` | Busca uma ordem. |
+| `POST` | `/service-orders` | Cadastra uma ordem. |
+| `PUT` | `/service-orders/:id` | Atualiza uma ordem. |
+| `DELETE` | `/service-orders/:id` | Remove uma ordem. |
+
+As rotas de clientes e ordens de serviço exigem autenticação.
+
+## Comandos úteis
+
+```powershell
+# Estado dos containers
+docker compose ps
+
+# Logs da API
+docker compose logs -f api
+
+# Reconstruir e iniciar
+docker compose up --build
+
+# Encerrar
+docker compose down
+```

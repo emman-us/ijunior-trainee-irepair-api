@@ -1,0 +1,46 @@
+generator client {
+  provider      = "prisma-client"
+  output        = "../generated/prisma"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ServiceOrderStatus {
+  open
+  in_progress
+  done
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  password_hash String
+  created_at    DateTime @default(now())
+}
+
+model Client {
+  id             Int            @id @default(autoincrement())
+  name           String
+  phone          String
+  email          String         @unique
+  created_at     DateTime       @default(now())
+  service_orders ServiceOrder[]
+}
+
+model ServiceOrder {
+  id         Int                @id @default(autoincrement())
+  client_id  Int
+  device     String
+  issue      String
+  status     ServiceOrderStatus @default(open)
+  created_at DateTime           @default(now())
+
+  // Relaciona cada ordem a um cliente.
+  client Client @relation(fields: [client_id], references: [id], onDelete: Cascade)
+
+  @@index([client_id])
+}
